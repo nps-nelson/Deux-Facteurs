@@ -130,7 +130,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         prefs.edit().putBoolean("lock", on).apply()
     }
 
-    fun setSecure(on: Boolean) {
+    fun updateSecure(on: Boolean) {
         secure = on
         prefs.edit().putBoolean("secure", on).apply()
     }
