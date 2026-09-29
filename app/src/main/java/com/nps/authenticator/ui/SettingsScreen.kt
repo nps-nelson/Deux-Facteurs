@@ -39,7 +39,7 @@ fun SettingsScreen(vm: AppViewModel) {
                 title = "Bloquer les captures d'écran",
                 desc = "Masque aussi l'aperçu dans la liste des applications récentes.",
                 checked = vm.secure,
-                onChange = { vm.setSecure(it) },
+                onChange = { vm.updateSecure(it) },
             )
             Card(
                 Modifier.fillMaxWidth(),
