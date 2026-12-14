@@ -22,25 +22,27 @@
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsQR@1.4.0/dist/jsQR.js"></script>
     <style>
-        body {
+        * { box-sizing: border-box; }
+        body, html {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: #030712;
             color: #f3f4f6;
-            overflow: hidden; /* Application style session */
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            width: 100vw;
             height: 100vh;
         }
         .code-font {
             font-family: 'JetBrains Mono', monospace;
         }
         .glass-panel {
-            background: rgba(15, 23, 42, 0.85);
+            background: rgba(15, 23, 42, 0.9);
             backdrop-filter: blur(16px);
             border: 1px solid rgba(30, 41, 59, 0.9);
         }
-        /* Custom scrollbar pour les listes */
         ::-webkit-scrollbar {
             width: 5px;
         }
@@ -53,9 +55,9 @@
         }
     </style>
 </head>
-<body class="bg-darkBg text-gray-100 flex flex-col h-screen select-none">
+<body class="bg-darkBg text-gray-100 flex flex-col h-screen w-screen select-none">
 
-    <!-- Top Bar Application Sessionnelle -->
+    <!-- TOP BAR DE NAVIGATION SESSION -->
     <header class="h-14 glass-panel border-b border-cardBorder px-4 flex items-center justify-between shrink-0 z-20">
         <div class="flex items-center gap-3">
             <div class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-sm">
@@ -68,56 +70,59 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2">
+        <nav class="flex items-center gap-1.5 sm:gap-2">
             <button onclick="switchTab('vault')" id="tab-btn-vault" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-emerald-500 text-slate-950 flex items-center gap-1.5">
-                <i class="fa-solid fa-vault"></i> Coffre (<span id="vault-badge-count">0</span>)
+                <i class="fa-solid fa-vault"></i> <span class="hidden sm:inline">Coffre</span> (<span id="vault-badge-count">0</span>)
             </button>
             <button onclick="switchTab('scanner')" id="tab-btn-scanner" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-gray-400 hover:text-white flex items-center gap-1.5">
-                <i class="fa-solid fa-qrcode"></i> Scanner / Importer
+                <i class="fa-solid fa-qrcode"></i> <span class="hidden sm:inline">Scanner QR</span>
             </button>
             <button onclick="switchTab('add')" id="tab-btn-add" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-gray-400 hover:text-white flex items-center gap-1.5">
-                <i class="fa-solid fa-plus-circle"></i> Ajouter
+                <i class="fa-solid fa-plus-circle"></i> <span class="hidden sm:inline">Ajouter</span>
             </button>
-        </div>
+        </nav>
     </header>
 
-    <!-- Zone principale en session (zéro scroll global) -->
-    <main class="flex-1 overflow-hidden relative max-w-5xl mx-auto w-full p-3 sm:p-4 flex flex-col">
+    <!-- ZONE PRINCIPALE EN SESSION (ZÉRO SCROLL GLOBAL) -->
+    <main class="flex-1 overflow-hidden relative max-w-4xl mx-auto w-full p-3 sm:p-4 flex flex-col">
 
-        <!-- ONGLET 1 : COFFRE-FORT (DEFAULT) -->
+        <!-- ONGLET 1 : COFFRE-FORT -->
         <div id="tab-vault" class="flex-1 flex flex-col overflow-hidden">
-            <div class="flex items-center justify-between mb-3 shrink-0">
+            <div class="flex items-center justify-between mb-3 shrink-0 px-1">
                 <div class="flex items-center gap-2">
                     <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Comptes Authentificateur</span>
                 </div>
                 <div class="flex items-center gap-3">
-                    <span id="global-timer-display" class="text-xs text-emerald-400 font-mono font-bold">30s</span>
-                    <button onclick="exportJson()" title="Exporter" class="text-xs text-gray-400 hover:text-white px-2 py-1 rounded bg-cardBorder">
+                    <div class="flex items-center gap-1 bg-cardBg border border-cardBorder px-2.5 py-1 rounded-lg">
+                        <i class="fa-regular fa-clock text-emerald-400 text-xs"></i>
+                        <span id="global-timer-display" class="text-xs text-emerald-400 font-mono font-bold">30s</span>
+                    </div>
+                    <button onclick="exportJson()" title="Exporter le coffre" class="text-xs text-gray-400 hover:text-white px-2.5 py-1.5 rounded-lg bg-cardBorder border border-cardBorder transition-all">
                         <i class="fa-solid fa-file-export"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Liste des comptes (scrollable en interne uniquement si nécessaire) -->
             <div id="vault-accounts-list" class="flex-1 overflow-y-auto space-y-3 pr-1">
                 <!-- Rempli dynamiquement -->
             </div>
         </div>
 
-        <!-- ONGLET 2 : SCANNER / IMPORTER QR CODE -->
+        <!-- ONGLET 2 : SCANNER DE QR CODE PAR IMAGE -->
         <div id="tab-scanner" class="flex-1 flex flex-col overflow-hidden hidden">
-            <div class="flex-1 glass-panel rounded-2xl p-6 border border-cardBorder flex flex-col items-center justify-center text-center max-w-xl mx-auto w-full my-auto">
+            <div class="flex-1 glass-panel rounded-2xl p-6 border border-cardBorder flex flex-col items-center justify-center text-center max-w-lg mx-auto w-full my-auto">
                 <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xl mb-3">
-                    <i class="fa-solid fa-camera-retro"></i>
+                    <i class="fa-solid fa-qrcode"></i>
                 </div>
-                <h3 class="text-lg font-bold text-white mb-1">Scanner une capture d'écran / QR Code</h3>
-                <p class="text-xs text-gray-400 mb-6">Importez une image contenant un QR code 2FA pour décoder automatiquement la clé secrète.</p>
+                <h3 class="text-lg font-bold text-white mb-1">Scanner ou décoder un QR Code</h3>
+                <p class="text-xs text-gray-400 mb-6">Importez une capture d'écran contenant un QR code 2FA pour extraire la clé secrète.</p>
 
-                <div class="w-full border-2 border-dashed border-cardBorder hover:border-emerald-500/50 rounded-2xl p-6 relative transition-all bg-darkBg/50 mb-4">
-                    <input type="file" id="qr-file-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" onchange="handleImageUpload(event)">
-                    <div class="space-y-2">
-                        <span class="text-sm font-semibold text-white block">Cliquez ici ou déposez une image</span>
-                        <span class="text-xs text-gray-500 block">PNG, JPG, WEBP</span>
+                <div class="w-full border-2 border-dashed border-cardBorder hover:border-emerald-500/50 rounded-2xl p-6 relative transition-all bg-darkBg/50 mb-4 cursor-pointer">
+                    <input type="file" id="qr-file-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" onchange="handleImageUpload(event)">
+                    <div class="space-y-2 pointer-events-none">
+                        <i class="fa-solid fa-cloud-arrow-up text-2xl text-emerald-400"></i>
+                        <span class="text-sm font-semibold text-white block">Cliquez ou déposez une image ici</span>
+                        <span class="text-xs text-gray-500 block">PNG, JPG, WEBP (Captures d'écran acceptées)</span>
                     </div>
                 </div>
 
@@ -132,16 +137,16 @@
             </div>
         </div>
 
-        <!-- ONGLET 3 : AJOUTER UN COMPTE MANUELLEMENT OU VIA URI -->
+        <!-- ONGLET 3 : AJOUTER UN COMPTE -->
         <div id="tab-add" class="flex-1 flex flex-col overflow-hidden hidden">
-            <div class="flex-1 glass-panel rounded-2xl p-6 border border-cardBorder max-w-xl mx-auto w-full overflow-y-auto">
+            <div class="flex-1 glass-panel rounded-2xl p-6 border border-cardBorder max-w-lg mx-auto w-full overflow-y-auto my-auto">
                 <h3 class="text-lg font-bold text-white mb-4">Ajouter un nouveau compte</h3>
                 
-                <div class="mb-4 pb-4 border-b border-cardBorder">
-                    <label class="block text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2">Coller un lien otpauth://</label>
+                <div class="mb-5 pb-5 border-b border-cardBorder">
+                    <label class="block text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2">Import direct d'un lien otpauth://</label>
                     <div class="flex gap-2">
                         <input type="text" id="input-uri-direct" placeholder="otpauth://totp/..." class="flex-1 bg-darkBg border border-cardBorder rounded-xl px-3 py-2 text-white text-xs code-font">
-                        <button onclick="importUriDirect()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-bold shrink-0">
+                        <button onclick="importUriDirect()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-bold shrink-0 transition-all">
                             Importer
                         </button>
                     </div>
@@ -160,7 +165,7 @@
                         <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Clé secrète (Base32)</label>
                         <input type="text" id="manual-secret" placeholder="JBSWY3DPEHPK3PXP" required class="w-full bg-darkBg border border-cardBorder rounded-xl px-3 py-2 text-white text-xs code-font">
                     </div>
-                    <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all shadow-lg shadow-emerald-500/20 mt-2">
+                    <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all shadow-lg shadow-emerald-500/20 mt-3">
                         Créer le compte
                     </button>
                 </form>
@@ -171,28 +176,28 @@
 
     <!-- MODAL DE DÉTAILS D'UN COMPTE -->
     <div id="modal-details" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
-        <div class="glass-panel rounded-2xl max-w-md w-full p-6 border border-slate-700 relative">
-            <button onclick="closeDetailsModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-lg">
+        <div class="glass-panel rounded-2xl max-w-sm w-full p-5 border border-slate-700 relative shadow-2xl">
+            <button onclick="closeDetailsModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-base">
                 <i class="fa-solid fa-xmark"></i>
             </button>
-            <h3 id="modal-title" class="text-lg font-bold text-white mb-4">Détails du compte</h3>
+            <h3 id="modal-title" class="text-base font-bold text-white mb-4">Détails du compte</h3>
             
             <div class="space-y-4">
                 <div>
                     <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Nom / Identifiant</label>
-                    <input type="text" id="modal-input-name" class="w-full bg-darkBg border border-cardBorder rounded-xl px-3 py-2 text-white text-xs">
+                    <input type="text" id="modal-input-name" onchange="updateAccountName(this.value)" class="w-full bg-darkBg border border-cardBorder rounded-xl px-3 py-2 text-white text-xs">
                 </div>
 
-                <div class="p-3 rounded-xl bg-darkBg border border-cardBorder text-center">
+                <div class="p-4 rounded-xl bg-darkBg border border-cardBorder text-center">
                     <span class="text-[10px] text-gray-400 uppercase block mb-1">Code actuel</span>
-                    <span id="modal-code-display" class="text-2xl font-bold code-font text-emerald-400">000 000</span>
+                    <span id="modal-code-display" class="text-2xl font-bold code-font text-emerald-400 tracking-wider">000 000</span>
                 </div>
 
                 <div class="pt-2 flex justify-between items-center">
-                    <button onclick="deleteAccountFromModal()" class="text-red-400 hover:text-red-300 text-xs font-semibold">
+                    <button onclick="deleteAccountFromModal()" class="text-red-400 hover:text-red-300 text-xs font-semibold flex items-center gap-1.5">
                         <i class="fa-solid fa-trash"></i> Supprimer
                     </button>
-                    <button onclick="closeDetailsModal()" class="bg-emerald-500 text-slate-950 px-4 py-2 rounded-xl text-xs font-bold">
+                    <button onclick="closeDetailsModal()" class="bg-emerald-500 text-slate-950 px-4 py-2 rounded-xl text-xs font-bold transition-all">
                         Fermer
                     </button>
                 </div>
@@ -200,7 +205,7 @@
         </div>
     </div>
 
-    <!-- Script Application Session -->
+    <!-- SCRIPT APPLICATION SESSIONNELLE -->
     <script>
         let accounts = JSON.parse(localStorage.getItem('nps_2fa_session_accounts') || '[]');
         let activeModalIndex = null;
@@ -277,11 +282,11 @@
             updateVaultBadge();
             if (accounts.length === 0) {
                 container.innerHTML = `
-                    <div class="flex flex-col items-center justify-center h-64 text-center p-6 border border-cardBorder rounded-2xl bg-darkBg/30">
+                    <div class="flex flex-col items-center justify-center h-full text-center p-6 border border-cardBorder rounded-2xl bg-darkBg/30 my-auto">
                         <i class="fa-solid fa-vault text-3xl text-gray-600 mb-3"></i>
                         <p class="text-sm font-semibold text-gray-300">Votre coffre-fort est vide</p>
-                        <p class="text-xs text-gray-500 mt-1 mb-4">Scannez un QR code ou ajoutez un compte pour commencer.</p>
-                        <button onclick="switchTab('scanner')" class="px-4 py-2 bg-emerald-500 text-slate-950 rounded-xl text-xs font-bold">
+                        <p class="text-xs text-gray-500 mt-1 mb-4">Scannez une capture d'écran ou ajoutez un compte pour commencer.</p>
+                        <button onclick="switchTab('scanner')" class="px-4 py-2 bg-emerald-500 text-slate-950 rounded-xl text-xs font-bold transition-all">
                             Scanner un QR Code
                         </button>
                     </div>
@@ -294,26 +299,30 @@
                 const acc = accounts[i];
                 const code = await generateTOTP(acc.secret);
                 const card = document.createElement('div');
-                card.className = "glass-panel rounded-xl p-3.5 border border-cardBorder flex items-center justify-between hover:border-emerald-500/40 transition-all";
+                card.className = "glass-panel rounded-xl p-3.5 border border-cardBorder flex items-center justify-between hover:border-emerald-500/40 transition-all shrink-0";
                 card.innerHTML = `
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-3 overflow-hidden">
                         <div class="w-9 h-9 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">
                             <i class="fa-solid fa-shield"></i>
                         </div>
-                        <div>
-                            <span class="text-xs font-bold text-white block">${acc.issuer}</span>
-                            <span class="text-[11px] text-gray-400 block">${acc.account}</span>
+                        <div class="truncate">
+                            <span class="text-xs font-bold text-white block truncate">${escapeHtml(acc.issuer)}</span>
+                            <span class="text-[11px] text-gray-400 block truncate">${escapeHtml(acc.account)}</span>
                         </div>
                     </div>
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-3 shrink-0">
                         <span class="code-font text-lg font-bold text-emerald-400 tracking-wider">${code.slice(0,3)} ${code.slice(3)}</span>
-                        <button onclick="openDetails(${i})" class="text-gray-400 hover:text-white p-1.5 rounded-lg bg-darkBg border border-cardBorder text-xs">
+                        <button onclick="openDetails(${i})" class="text-gray-400 hover:text-white p-2 rounded-lg bg-darkBg border border-cardBorder text-xs transition-all">
                             <i class="fa-solid fa-ellipsis-vertical"></i>
                         </button>
                     </div>
                 `;
                 container.appendChild(card);
             }
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
         }
 
         // Scanner QR image
@@ -344,7 +353,7 @@
                         btnAdd.className = "w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all cursor-pointer";
                     } else {
                         pendingUri = null;
-                        uriDisplay.textContent = "Aucun QR code détecté.";
+                        uriDisplay.textContent = "Aucun QR code détecté sur cette image.";
                         box.classList.remove('hidden');
                         btnAdd.disabled = true;
                         btnAdd.className = "w-full py-3 rounded-xl bg-slate-800 text-gray-500 font-bold text-xs transition-all cursor-not-allowed";
@@ -359,6 +368,8 @@
             if (!pendingUri) return;
             parseAndAddUri(pendingUri);
             pendingUri = null;
+            document.getElementById('scan-preview-box').classList.add('hidden');
+            document.getElementById('qr-file-input').value = '';
             switchTab('vault');
         }
 
@@ -413,6 +424,13 @@
             activeModalIndex = null;
         }
 
+        function updateAccountName(newName) {
+            if (activeModalIndex !== null && accounts[activeModalIndex]) {
+                accounts[activeModalIndex].account = newName;
+                saveSession();
+            }
+        }
+
         function deleteAccountFromModal() {
             if (activeModalIndex !== null) {
                 accounts.splice(activeModalIndex, 1);
@@ -432,7 +450,7 @@
             dlAnchor.remove();
         }
 
-        // Timer boucle live
+        // Timer boucle live 30s
         setInterval(() => {
             const epoch = Math.floor(Date.now() / 1000);
             const remain = 30 - (epoch % 30);
@@ -443,7 +461,7 @@
             }
         }, 1000);
 
-        // Initialisation
+        // Initialisation au chargement
         renderVault();
     </script>
 </body>
