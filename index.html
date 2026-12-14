@@ -27,8 +27,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- QRCode.js pour générer les QR codes des secrets -->
+    <!-- QRCode.js -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- jsQR pour décoder les QR codes par image / webcam -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
     <style>
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
@@ -42,9 +44,6 @@
             background: rgba(15, 23, 42, 0.75);
             backdrop-filter: blur(16px);
             border: 1px solid rgba(30, 41, 59, 0.8);
-        }
-        .glow-effect {
-            box-shadow: 0 0 40px -10px rgba(16, 185, 129, 0.2);
         }
     </style>
 </head>
@@ -64,8 +63,8 @@
             </a>
             <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-gray-400 shrink-0">
                 <a href="#simulator" class="hover:text-emerald-400 transition-colors font-semibold text-emerald-400">✨ Studio 2FA</a>
-                <a href="#backup" class="hover:text-white transition-colors">Sauvegarde & Chiffrement</a>
-                <a href="#layers" class="hover:text-white transition-colors">Architecture Couches</a>
+                <a href="#scanner" class="hover:text-white transition-colors">Scanner / Décoder Image</a>
+                <a href="#backup" class="hover:text-white transition-colors">Sauvegarde Chiffrée</a>
             </nav>
             <div class="flex items-center gap-2 sm:gap-3 shrink-0">
                 <a href="https://github.com/nps-nelson/Deux-Facteurs" target="_blank" class="bg-cardBorder hover:bg-slate-800 text-gray-200 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 border border-slate-700">
@@ -81,31 +80,69 @@
     </header>
 
     <!-- Hero Section -->
-    <section class="relative pt-16 pb-16 overflow-hidden">
+    <section class="relative pt-16 pb-12 overflow-hidden">
         <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-950/20 via-transparent to-transparent pointer-events-none"></div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold mb-6 uppercase tracking-wider animate-pulse">
-                <i class="fa-solid fa-bolt text-[10px]"></i> Studio 2FA Intégral : Gestion, QR Codes, Clés Secrètes & Paramètres Android
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold mb-6 uppercase tracking-wider">
+                <i class="fa-solid fa-bolt text-[10px]"></i> Aucune donnée pré-enregistrée · Confidentialité Totale
             </div>
             <h1 class="text-4xl sm:text-6xl font-extrabold text-white tracking-tight max-w-4xl mx-auto leading-[1.1] mb-6">
                 Authentificateur <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-200">Deux-Facteurs</span>
             </h1>
             <p class="text-lg sm:text-xl text-gray-400 max-w-2xl mx-auto mb-8 font-normal leading-relaxed">
-                Retrouvez toutes les fonctionnalités de l'application Android native (gestion des comptes, affichage des QR codes, export chiffré, génération de codes TOTP/HOTP) directement dans votre navigateur.
+                Importez vos QR codes par capture d'écran, scan ou lien `otpauth://` pour générer vos codes TOTP/HOTP en toute sécurité.
             </p>
         </div>
     </section>
 
-    <!-- SECTION PRINCIPALE : STUDIO 2FA INTERACTIF (Identique à l'App Android) -->
-    <section id="simulator" class="py-12 border-t border-cardBorder bg-slate-950/90 relative">
+    <!-- SECTION SCANNER DE QR CODE (Image ou Fichier) -->
+    <section id="scanner" class="py-10 border-t border-cardBorder bg-slate-950/70">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="glass-panel rounded-3xl p-6 sm:p-8 border border-cardBorder">
+                <div class="text-center mb-6">
+                    <span class="text-emerald-400 text-xs font-bold uppercase tracking-widest block mb-1">Décodage Automatique</span>
+                    <h3 class="text-2xl font-bold text-white">Scanner ou Importer un QR Code d'Authentification</h3>
+                    <p class="text-gray-400 text-xs mt-1">Glissez ou sélectionnez une capture d'écran contenant un QR code 2FA pour l'ajouter instantanément à votre coffre.</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                    <div class="border-2 border-dashed border-cardBorder hover:border-emerald-500/50 rounded-2xl p-6 text-center transition-all bg-darkBg/50 relative">
+                        <input type="file" id="qr-file-input" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer" onchange="handleQrImageUpload(event)">
+                        <div class="space-y-3">
+                            <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mx-auto text-xl">
+                                <i class="fa-solid fa-file-arrow-up"></i>
+                            </div>
+                            <span class="text-sm font-semibold text-white block">Sélectionner une capture d'écran</span>
+                            <span class="text-xs text-gray-500 block">PNG, JPG, WEBP (QR Code Google, GitHub, etc.)</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="p-4 rounded-2xl bg-darkBg border border-cardBorder">
+                            <span class="text-xs font-semibold text-emerald-400 uppercase tracking-wider block mb-2">Résultat du décodage</span>
+                            <div id="scan-result-text" class="text-xs text-gray-300 code-font break-all min-h-[40px] flex items-center">
+                                En attente d'une image...
+                            </div>
+                        </div>
+                        <button onclick="addScannedAccountToVault()" id="btn-add-scanned" disabled class="w-full py-3 rounded-xl bg-slate-800 text-gray-500 font-bold text-xs transition-all cursor-not-allowed">
+                            Ajouter au Coffre-Fort
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION STUDIO 2FA INTERACTIF -->
+    <section id="simulator" class="py-12 border-t border-cardBorder bg-darkBg">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="text-center max-w-3xl mx-auto mb-10">
-                <span class="text-emerald-400 text-xs font-bold uppercase tracking-widest block mb-2">Application Web Interactive</span>
+                <span class="text-emerald-400 text-xs font-bold uppercase tracking-widest block mb-2">Coffre-Fort Sécurisé</span>
                 <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
-                    Coffre-Fort & Générateur <span class="text-emerald-400">TOTP / HOTP</span>
+                    Générateur <span class="text-emerald-400">TOTP / HOTP</span>
                 </h2>
                 <p class="text-gray-400 text-base">
-                    Gérez vos comptes exactement comme sur l'application Android : modification des noms, groupes, affichage sécurisé du QR code et de la clé secrète.
+                    Votre coffre est actuellement vide ou alimenté par vos propres ajouts et imports.
                 </p>
             </div>
 
@@ -115,7 +152,7 @@
                     <i class="fa-solid fa-qrcode"></i> Importer un lien ou URI `otpauth://`
                 </label>
                 <div class="flex gap-2">
-                    <input type="text" id="input-otpauth-uri" placeholder="Ex: otpauth://totp/GitHub:faustinpataule12-art?secret=JBSWY3DPEHPK3PXP&issuer=GitHub" class="flex-1 bg-darkBg border border-cardBorder rounded-xl px-4 py-2.5 text-white text-xs code-font focus:outline-none focus:border-emerald-500">
+                    <input type="text" id="input-otpauth-uri" placeholder="Ex: otpauth://totp/MonService:mon.email@domaine.com?secret=JBSWY3DPEHPK3PXP&issuer=MonService" class="flex-1 bg-darkBg border border-cardBorder rounded-xl px-4 py-2.5 text-white text-xs code-font focus:outline-none focus:border-emerald-500">
                     <button onclick="importOtpAuthUri()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-5 py-2.5 rounded-xl text-xs font-bold transition-all shrink-0">
                         Importer
                     </button>
@@ -124,7 +161,7 @@
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start max-w-6xl mx-auto">
                 
-                <!-- Colonne de gauche : Formulaire d'ajout / Modèles -->
+                <!-- Colonne de gauche : Formulaire d'ajout manuel -->
                 <div class="lg:col-span-5 glass-panel rounded-3xl p-6 sm:p-8 border border-cardBorder">
                     <h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2">
                         <i class="fa-solid fa-circle-plus text-emerald-400"></i> Ajouter un Compte
@@ -132,23 +169,23 @@
 
                     <form id="totp-form" onsubmit="event.preventDefault(); addNewAccount();" class="space-y-4">
                         <div>
-                            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Service (ex. GitHub)</label>
-                            <input type="text" id="input-issuer" value="GitHub" required class="w-full bg-darkBg border border-cardBorder rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-500 transition-colors">
+                            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Service (ex. MonService)</label>
+                            <input type="text" id="input-issuer" placeholder="Nom du service" required class="w-full bg-darkBg border border-cardBorder rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-500 transition-colors">
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Nom du compte / Email</label>
-                            <input type="text" id="input-account" value="faustinpataule12-art" required class="w-full bg-darkBg border border-cardBorder rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-500 transition-colors">
+                            <input type="text" id="input-account" placeholder="nom@exemple.com" required class="w-full bg-darkBg border border-cardBorder rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-500 transition-colors">
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Groupe (Optionnel)</label>
-                            <input type="text" id="input-group" value="Aucun" class="w-full bg-darkBg border border-cardBorder rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-500 transition-colors">
+                            <input type="text" id="input-group" placeholder="Personnel, Travail..." class="w-full bg-darkBg border border-cardBorder rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-500 transition-colors">
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Clé secrète (Base32)</label>
-                            <input type="text" id="input-secret" value="JBSWY3DPEHPK3PXP" required class="w-full bg-darkBg border border-cardBorder rounded-xl px-4 py-3 text-white text-sm code-font focus:outline-none focus:border-emerald-500 transition-colors">
+                            <input type="text" id="input-secret" placeholder="JBSWY3DPEHPK3PXP" required class="w-full bg-darkBg border border-cardBorder rounded-xl px-4 py-3 text-white text-sm code-font focus:outline-none focus:border-emerald-500 transition-colors">
                         </div>
 
                         <div class="grid grid-cols-2 gap-3">
@@ -169,46 +206,18 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Chiffres</label>
-                                <select id="input-digits" class="w-full bg-darkBg border border-cardBorder rounded-xl px-3 py-3 text-white text-sm focus:outline-none focus:border-emerald-500">
-                                    <option value="6">6 chiffres</option>
-                                    <option value="8">8 chiffres</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Période (s)</label>
-                                <input type="number" id="input-period" value="30" class="w-full bg-darkBg border border-cardBorder rounded-xl px-3 py-3 text-white text-sm focus:outline-none focus:border-emerald-500">
-                            </div>
-                        </div>
-
                         <div class="pt-2">
                             <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-plus"></i> Ajouter le Compte
                             </button>
                         </div>
                     </form>
-
-                    <div class="mt-8 pt-6 border-t border-cardBorder">
-                        <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Modèles Rapides Prédéfinis</h4>
-                        <div class="grid grid-cols-2 gap-2">
-                            <button onclick="loadPreset('GitHub', 'faustinpataule12-art', 'JBSWY3DPEHPK3PXP')" class="p-2.5 rounded-xl bg-darkBorder border border-cardBorder hover:border-emerald-500/50 text-xs text-left text-gray-300 transition-all">
-                                <span class="font-bold text-white block">GitHub #1</span>
-                                <span class="text-[10px] text-gray-500">faustinpataule12-art</span>
-                            </button>
-                            <button onclick="loadPreset('GitHub', 'nps-nelson', 'GEZDGNBVGY3TQOJQ')" class="p-2.5 rounded-xl bg-darkBorder border border-cardBorder hover:border-emerald-500/50 text-xs text-left text-gray-300 transition-all">
-                                <span class="font-bold text-white block">GitHub #2</span>
-                                <span class="text-[10px] text-gray-500">nps-nelson</span>
-                            </button>
-                        </div>
-                    </div>
                 </div>
 
-                <!-- Colonne de droite : Liste des comptes avec codes TOTP, animation circulaire et boutons de détails -->
+                <!-- Colonne de droite : Liste des comptes -->
                 <div class="lg:col-span-7 space-y-4">
                     <div class="flex items-center justify-between mb-2">
-                        <h3 class="text-sm font-bold text-gray-300 uppercase tracking-wider">Authentificateur (<span id="account-count">2</span>)</h3>
+                        <h3 class="text-sm font-bold text-gray-300 uppercase tracking-wider">Coffre-Fort (<span id="account-count">0</span>)</h3>
                         <div class="flex items-center gap-3">
                             <button onclick="exportAccountsJson()" class="text-xs text-emerald-400 hover:text-emerald-300 transition-colors flex items-center gap-1 font-semibold">
                                 <i class="fa-solid fa-file-export"></i> Exporter JSON
@@ -220,7 +229,7 @@
                     </div>
 
                     <div id="accounts-container" class="space-y-4">
-                        <!-- Les cartes de comptes TOTP seront injectées ici -->
+                        <!-- Vide par défaut -->
                     </div>
                 </div>
 
@@ -228,7 +237,7 @@
         </div>
     </section>
 
-    <!-- MODAL DE DÉTAILS DU COMPTE (Identique aux screenshots de l'application Android) -->
+    <!-- MODAL DE DÉTAILS DU COMPTE -->
     <div id="account-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-lg w-full p-6 sm:p-8 border border-slate-700 relative max-h-[90vh] overflow-y-auto">
             <button onclick="closeAccountModal()" class="absolute top-6 right-6 text-gray-400 hover:text-white text-xl">
@@ -237,10 +246,10 @@
 
             <div class="flex items-center gap-3 mb-6">
                 <div id="modal-service-icon" class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-xl">
-                    <i class="fa-brands fa-github"></i>
+                    <i class="fa-solid fa-shield"></i>
                 </div>
                 <div>
-                    <h3 id="modal-service-title" class="text-xl font-bold text-white">GitHub</h3>
+                    <h3 id="modal-service-title" class="text-xl font-bold text-white">Service</h3>
                     <p class="text-xs text-gray-400">Détails et paramètres du compte</p>
                 </div>
             </div>
@@ -261,15 +270,10 @@
                     <input type="text" id="modal-input-group" class="w-full bg-darkBg border border-cardBorder rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500">
                 </div>
 
-                <div>
-                    <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Icône du service (domaine)</label>
-                    <input type="text" id="modal-input-domain" value="github.com" class="w-full bg-darkBg border border-cardBorder rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-emerald-500">
-                </div>
-
                 <div class="p-4 rounded-2xl bg-darkBg border border-cardBorder">
                     <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider block mb-1">Code d'authentification actuel</span>
                     <div class="flex items-center justify-between">
-                        <span id="modal-current-code" class="text-2xl font-bold code-font text-emerald-400">961 064</span>
+                        <span id="modal-current-code" class="text-2xl font-bold code-font text-emerald-400">000 000</span>
                         <button onclick="copyModalCode()" class="bg-slate-800 hover:bg-slate-700 text-gray-200 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all">
                             Copier
                         </button>
@@ -288,7 +292,7 @@
                         <i class="fa-solid fa-key text-emerald-400"></i> <span id="btn-toggle-secret-text">Afficher la clé secrète</span>
                     </button>
                     <div id="secret-container" class="hidden p-3 rounded-xl bg-darkBg border border-emerald-500/30 text-center">
-                        <span id="modal-secret-display" class="code-font text-sm text-emerald-300 font-bold select-all">JBSWY3DPEHPK3PXP</span>
+                        <span id="modal-secret-display" class="code-font text-sm text-emerald-300 font-bold select-all">SECRET</span>
                     </div>
                 </div>
 
@@ -304,7 +308,7 @@
         </div>
     </div>
 
-    <!-- SOUS-MODAL QR CODE (Identique au popup de l'application Android) -->
+    <!-- SOUS-MODAL QR CODE -->
     <div id="qr-display-modal" class="fixed inset-0 z-60 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
         <div class="glass-panel rounded-3xl max-w-sm w-full p-6 border border-slate-700 text-center relative">
             <button onclick="closeQrModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white text-lg">
@@ -312,458 +316,311 @@
             </button>
             <h3 class="text-lg font-bold text-white mb-2">Afficher le QR ?</h3>
             <p class="text-xs text-gray-400 mb-6 leading-relaxed">
-                Ce QR contient la clé secrète du compte. Quiconque le voit ou le reçoit peut générer vos codes. Ne le partagez qu'avec un appareil de confiance.
+                Ce QR contient la clé secrète du compte. Quiconque le voit peut générer vos codes. Ne le partagez qu'avec un appareil de confiance.
             </p>
             <div id="qrcode-canvas-container" class="bg-white p-4 rounded-2xl inline-block mb-6 mx-auto"></div>
             <div class="flex gap-2">
                 <button onclick="closeQrModal()" class="flex-1 py-2.5 rounded-xl bg-cardBorder text-gray-300 text-xs font-semibold hover:bg-slate-800">
-                    Annuler
-                </button>
-                <button onclick="closeQrModal()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400">
-                    Afficher
+                    Fermer
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- SECTION SAUVEGARDE & MIGRATION CHIFFRÉE -->
-    <section id="backup" class="py-16 border-t border-cardBorder bg-darkBg">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto mb-12">
-                <span class="text-emerald-400 text-xs font-bold uppercase tracking-widest block mb-2">Sécurité & Interopérabilité</span>
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
-                    Sauvegarde Chiffrée & Migration <span class="text-emerald-400">AES-GCM</span>
-                </h2>
-                <p class="text-gray-400 text-base">
-                    Testez exactement la même logique de chiffrement par mot de passe (PBKDF2 + AES-256-GCM) présente dans l'application Android native `BackupCodec.kt`.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <!-- Export chiffré -->
-                <div class="glass-panel rounded-3xl p-8 border border-cardBorder flex flex-col justify-between">
-                    <div>
-                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xl mb-6">
-                            <i class="fa-solid fa-lock"></i>
-                        </div>
-                        <h3 class="text-xl font-bold text-white mb-3">Export de Sauvegarde Sécurisé</h3>
-                        <p class="text-gray-400 text-sm leading-relaxed mb-6">
-                            Chiffre l'ensemble de votre coffre-fort avec un mot de passe maître via 210 000 itérations PBKDF2 et AES-GCM.
-                        </p>
-                        <div class="space-y-3 mb-6">
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Mot de passe maître</label>
-                                <input type="password" id="export-password" placeholder="Mot de passe fort..." class="w-full bg-darkBg border border-cardBorder rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-500">
-                            </div>
-                        </div>
-                    </div>
-                    <button onclick="performEncryptedExport()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-download"></i> Télécharger le Fichier (.json)
-                    </button>
-                </div>
-
-                <!-- Import chiffré -->
-                <div class="glass-panel rounded-3xl p-8 border border-cardBorder flex flex-col justify-between">
-                    <div>
-                        <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xl mb-6">
-                            <i class="fa-solid fa-unlock-keyhole"></i>
-                        </div>
-                        <h3 class="text-xl font-bold text-white mb-3">Import de Sauvegarde Chiffrée</h3>
-                        <p class="text-gray-400 text-sm leading-relaxed mb-6">
-                            Restaurez vos comptes à partir d'un fichier de sauvegarde `.json` généré par le site ou par l'application Android.
-                        </p>
-                        <div class="space-y-3 mb-6">
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Fichier de sauvegarde (.json)</label>
-                                <input type="file" id="import-file" accept=".json" class="w-full bg-darkBg border border-cardBorder rounded-xl px-3 py-2.5 text-white text-xs file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-500/20 file:text-emerald-400">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Mot de passe maître</label>
-                                <input type="password" id="import-password" placeholder="Mot de passe de déchiffrement..." class="w-full bg-darkBg border border-cardBorder rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-emerald-500">
-                            </div>
-                        </div>
-                    </div>
-                    <button onclick="performEncryptedImport()" class="w-full py-3.5 px-4 rounded-xl bg-cardBorder hover:bg-slate-800 text-white font-bold transition-all border border-slate-700 flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-upload"></i> Restaurer les Comptes
-                    </button>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Section Architecture Couches (Layer by Layer) -->
-    <section id="layers" class="py-20 border-t border-cardBorder bg-darkBg">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto mb-16">
-                <span class="text-emerald-400 text-xs font-bold uppercase tracking-widest block mb-3">Architecture Modulaire</span>
-                <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight mb-4">
-                    Conception Clean Architecture & Native
-                </h2>
-                <p class="text-gray-400 text-base">
-                    L'application respecte scrupuleusement les standards de robustesse et de sécurité les plus exigeants.
-                </p>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div class="glass-panel rounded-3xl p-8 border border-cardBorder">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-xl mb-6">
-                        <i class="fa-solid fa-layer-group"></i>
-                    </div>
-                    <h3 class="text-lg font-bold text-white mb-3">1. Moteur Cryptographique</h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        Implémentation rigoureuse de HOTP (RFC 4226) et TOTP (RFC 6238) avec support complet SHA-1, SHA-256, SHA-512 et décodage Base32 tolérant.
-                    </p>
-                </div>
-
-                <div class="glass-panel rounded-3xl p-8 border border-cardBorder">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-xl mb-6">
-                        <i class="fa-solid fa-shield-cat"></i>
-                    </div>
-                    <h3 class="text-lg font-bold text-white mb-3">2. Sécurité & Stockage</h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        Chiffrement du stockage local par clés matérielles (Android Keystore) et protection des sauvegardes par PBKDF2 + AES-256-GCM.
-                    </p>
-                </div>
-
-                <div class="glass-panel rounded-3xl p-8 border border-cardBorder">
-                    <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-xl mb-6">
-                        <i class="fa-solid fa-mobile-screen"></i>
-                    </div>
-                    <h3 class="text-lg font-bold text-white mb-3">3. UI Native Jetpack Compose</h3>
-                    <p class="text-gray-400 text-sm leading-relaxed">
-                        Interface fluide, mode sombre complet, animations fluides des compteurs temporels et gestion ergonomique de chaque compte.
-                    </p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="bg-slate-950 py-12 border-t border-cardBorder mt-auto text-center text-gray-500 text-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <p class="mb-2 font-semibold text-gray-400">NPS Deux-Facteurs · Développé avec excellence pour Android & Web</p>
-            <p class="text-xs">Conforme RFC 4226 & RFC 6238. Open Source sous licence MIT.</p>
-        </div>
-    </footer>
-
-    <!-- LOGIQUE JAVASCRIPT TOTP / HOTP / BASE32 / CRYPTO / UI -->
+    <!-- SCRIPT LOGIQUE TOTP / HOTP & DÉCODAGE QR -->
     <script>
-        // --- 1. BASE32 DECODER ---
-        function base32ToUint8Array(base32) {
+        let accounts = JSON.parse(localStorage.getItem('nps_2fa_accounts') || '[]');
+        let currentModalIndex = null;
+        let scannedUriData = null;
+
+        // Base32 Decoder
+        function base32ToBytes(base32) {
             const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
             let cleaned = base32.replace(/=+$/, '').toUpperCase();
             let bits = 0;
             let value = 0;
             let output = [];
-
             for (let i = 0; i < cleaned.length; i++) {
                 let idx = alphabet.indexOf(cleaned[i]);
                 if (idx === -1) continue;
                 value = (value << 5) | idx;
                 bits += 5;
                 if (bits >= 8) {
+                    output.push((value >>> (bits - 8)) & 255);
                     bits -= 8;
-                    output.push((value >> bits) & 0xFF);
                 }
             }
             return new Uint8Array(output);
         }
 
-        // --- 2. HMAC & TOTP/HOTP ENGINE ---
-        async function computeHmac(secretBytes, counterBytes, algo) {
-            let hashAlg = 'SHA-1';
-            if (algo === 'SHA256') hashAlg = 'SHA-256';
-            if (algo === 'SHA512') hashAlg = 'SHA-384'; // Web Crypto API support
-
-            const key = await window.crypto.subtle.importKey(
-                'raw',
-                secretBytes,
-                { name: 'HMAC', hash: { name: hashAlg } },
-                false,
-                ['sign']
+        // HMAC-SHA1 simplifié
+        async function hmacSha1(keyBytes, messageBytes) {
+            const cryptoKey = await crypto.subtle.importKey(
+                "raw", keyBytes, { name: "HMAC", hash: { name: "SHA-1" } }, false, ["sign"]
             );
-            const signature = await window.crypto.subtle.sign('HMAC', key, counterBytes);
+            const signature = await crypto.subtle.sign("HMAC", cryptoKey, messageBytes);
             return new Uint8Array(signature);
         }
 
-        async function generateOtpCode(secretBase32, counter, digits = 6, algo = 'SHA1') {
+        async function generateTOTP(secretBase32, timeStep = 30, digits = 6) {
             try {
-                const secretBytes = base32ToUint8Array(secretBase32);
-                if (secretBytes.length === 0) return '000000';
-
-                let buffer = new ArrayBuffer(8);
-                let view = new DataView(buffer);
-                // Big-endian counter
-                view.setUint32(0, Math.floor(counter / 0x100000000), false);
-                view.setUint32(4, counter & 0xffffffff, false);
-
-                const hmacResult = await computeHmac(secretBytes, buffer, algo);
+                const key = base32ToBytes(secretBase32);
+                const epoch = Math.floor(Date.now() / 1000);
+                const timeCounter = Math.floor(epoch / timeStep);
                 
+                const buffer = new ArrayBuffer(8);
+                const view = new DataView(buffer);
+                view.setUint32(4, timeCounter, false);
+
+                const hmacResult = await hmacSha1(key, buffer);
                 const offset = hmacResult[hmacResult.length - 1] & 0x0f;
-                const binary =
-                    ((hmacResult[offset] & 0x7f) << 24) |
-                    ((hmacResult[offset + 1] & 0xff) << 16) |
-                    ((hmacResult[offset + 2] & 0xff) << 8) |
-                    (hmacResult[offset + 3] & 0xff);
+                const binary = ((hmacResult[offset] & 0x7f) << 24) |
+                               ((hmacResult[offset + 1] & 0xff) << 16) |
+                               ((hmacResult[offset + 2] & 0xff) << 8) |
+                               (hmacResult[offset + 3] & 0xff);
 
                 const otp = binary % Math.pow(10, digits);
-                let codeStr = otp.toString().padStart(digits, '0');
-                if (digits === 6) {
-                    return codeStr.slice(0, 3) + ' ' + codeStr.slice(3);
-                }
-                return codeStr;
+                return String(otp).padStart(digits, '0');
             } catch (e) {
-                console.error("Erreur OTP:", e);
-                return '------';
+                return "000000";
             }
         }
 
-        // --- 3. ETAT DES COMPTES (Stockage local) ---
-        let accounts = [
-            {
-                id: '1',
-                issuer: 'GitHub',
-                account: 'faustinpataule12-art',
-                group: 'Développement',
-                secret: 'JBSWY3DPEHPK3PXP',
-                type: 'TOTP',
-                algo: 'SHA1',
-                digits: 6,
-                period: 30,
-                counter: 0,
-                domain: 'github.com'
-            },
-            {
-                id: '2',
-                issuer: 'GitHub',
-                account: 'nps-nelson',
-                group: 'Développement',
-                secret: 'GEZDGNBVGY3TQOJQ',
-                type: 'TOTP',
-                algo: 'SHA1',
-                digits: 6,
-                period: 30,
-                counter: 0,
-                domain: 'github.com'
-            }
-        ];
+        // Gestion de l'upload et décodage de QR Code par image
+        function handleQrImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
 
-        // Charger depuis localStorage si présent
-        if (localStorage.getItem('nps_accounts')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+                    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    
+                    const code = jsQR(imageData.data, imageData.width, imageData.height);
+                    const resultText = document.getElementById('scan-result-text');
+                    const btnAdd = document.getElementById('btn-add-scanned');
+
+                    if (code) {
+                        scannedUriData = code.data;
+                        resultText.textContent = scannedUriData;
+                        resultText.className = "text-xs text-emerald-400 code-font break-all min-h-[40px] flex items-center font-bold";
+                        btnAdd.disabled = false;
+                        btnAdd.className = "w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all cursor-pointer";
+                    } else {
+                        scannedUriData = null;
+                        resultText.textContent = "Aucun QR code valide détecté dans cette image. Essayez une autre capture.";
+                        resultText.className = "text-xs text-red-400 code-font break-all min-h-[40px] flex items-center";
+                        btnAdd.disabled = true;
+                        btnAdd.className = "w-full py-3 rounded-xl bg-slate-800 text-gray-500 font-bold text-xs transition-all cursor-not-allowed";
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function addScannedAccountToVault() {
+            if (!scannedUriData) return;
+            parseAndAddOtpAuth(scannedUriData);
+            scannedUriData = null;
+            document.getElementById('scan-result-text').textContent = "Compte ajouté avec succès au coffre !";
+            document.getElementById('btn-add-scanned').disabled = true;
+            document.getElementById('btn-add-scanned').className = "w-full py-3 rounded-xl bg-slate-800 text-gray-500 font-bold text-xs transition-all cursor-not-allowed";
+        }
+
+        function parseAndAddOtpAuth(uri) {
             try {
-                accounts = JSON.parse(localStorage.getItem('nps_accounts'));
-            } catch(e) {}
-        }
-
-        function saveAccountsToStorage() {
-            localStorage.setItem('nps_accounts', JSON.stringify(accounts));
-        }
-
-        let currentActiveModalId = null;
-
-        // --- 4. RENDU DES COMPTES ---
-        async function renderAccounts() {
-            const container = document.getElementById('accounts-container');
-            document.getElementById('account-count').textContent = accounts.length;
-            
-            if (accounts.length === 0) {
-                container.innerHTML = `
-                    <div class="glass-panel rounded-2xl p-8 text-center border border-cardBorder text-gray-400">
-                        <i class="fa-solid fa-vault text-3xl text-emerald-400 mb-3 block"></i>
-                        <p class="text-sm">Votre coffre-fort est vide. Ajoutez un compte ci-contre.</p>
-                    </div>
-                `;
-                return;
-            }
-
-            const now = Math.floor(Date.now() / 1000);
-            container.innerHTML = '';
-
-            for (let acc of accounts) {
-                let period = acc.period || 30;
-                let counter = acc.type === 'TOTP' ? Math.floor(now / period) : acc.counter;
-                let code = await generateOtpCode(acc.secret, counter, acc.digits || 6, acc.algo || 'SHA1');
+                if (!uri.startsWith('otpauth://')) {
+                    alert("L'URI n'est pas au format valide otpauth://");
+                    return;
+                }
+                const url = new URL(uri);
+                const type = url.host.toUpperCase();
+                const pathParts = decodeURIComponent(url.pathname.substring(1)).split(':');
                 
-                let progressPercent = acc.type === 'TOTP' ? ((now % period) / period) * 100 : 0;
-                let timeLeft = acc.type === 'TOTP' ? period - (now % period) : 0;
+                let issuer = url.searchParams.get('issuer') || (pathParts.length > 1 ? pathParts[0] : 'Inconnu');
+                let account = pathParts.length > 1 ? pathParts[1] : pathParts[0];
+                let secret = url.searchParams.get('secret');
+                let algorithm = url.searchParams.get('algorithm') || 'SHA1';
+                let digits = parseInt(url.searchParams.get('digits') || '6');
+                let period = parseInt(url.searchParams.get('period') || '30');
 
-                let cardHtml = `
-                    <div class="glass-panel rounded-2xl p-5 border border-cardBorder hover:border-emerald-500/50 transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 group">
-                        <div class="flex items-center gap-4">
-                            <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-lg shrink-0">
-                                <i class="fa-brands fa-github"></i>
-                            </div>
-                            <div>
-                                <span class="text-xs font-semibold text-emerald-400 uppercase tracking-wider block">${acc.issuer}</span>
-                                <h4 class="text-white font-bold text-base tracking-tight">${acc.account}</h4>
-                                <span class="text-[11px] text-gray-400 font-mono">${acc.group || 'Aucun groupe'} · ${acc.type}</span>
-                            </div>
-                        </div>
+                if (!secret) {
+                    alert("Clé secrète introuvable dans l'URI.");
+                    return;
+                }
 
-                        <div class="flex items-center gap-5 w-full sm:w-auto justify-between sm:justify-end">
-                            <div class="text-left sm:text-right">
-                                <div class="text-2xl sm:text-3xl font-extrabold code-font text-white tracking-wider">${code}</div>
-                                ${acc.type === 'TOTP' ? `
-                                    <div class="flex items-center gap-2 justify-end mt-1">
-                                        <div class="w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden">
-                                            <div class="h-full bg-emerald-400 transition-all duration-1000" style="width: ${100 - progressPercent}%"></div>
-                                        </div>
-                                        <span class="text-[10px] text-gray-400 font-mono">${timeLeft}s</span>
-                                    </div>
-                                ` : `
-                                    <div class="flex items-center gap-2 mt-1">
-                                        <button onclick="incrementHotp('${acc.id}')" class="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 px-2.5 py-1 rounded-lg font-semibold transition-all">
-                                            Incrémenter (${acc.counter})
-                                        </button>
-                                    </div>
-                                `}
-                            </div>
+                accounts.push({
+                    id: Date.now().toString(),
+                    issuer: issuer,
+                    account: account,
+                    group: 'Importé',
+                    secret: secret,
+                    type: type.includes('HOTP') ? 'HOTP' : 'TOTP',
+                    algorithm: algorithm,
+                    digits: digits,
+                    period: period,
+                    counter: 0
+                });
 
-                            <button onclick="openAccountModal('${acc.id}')" class="w-10 h-10 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-gray-300 hover:text-white flex items-center justify-center transition-all shrink-0">
-                                <i class="fa-solid fa-ellipsis-vertical"></i>
-                            </button>
-                        </div>
-                    </div>
-                `;
-                container.innerHTML += cardHtml;
+                saveAndRender();
+            } catch (e) {
+                alert("Erreur lors de l'analyse de l'URI.");
             }
         }
 
-        // --- 5. GESTION DES ACTIONS (Ajout, Modèles, Import/Export, Modal détails) ---
-        function loadPreset(issuer, account, secret) {
-            document.getElementById('input-issuer').value = issuer;
-            document.getElementById('input-account').value = account;
-            document.getElementById('input-secret').value = secret;
+        function importOtpAuthUri() {
+            const uri = document.getElementById('input-otpauth-uri').value.trim();
+            if (!uri) return;
+            parseAndAddOtpAuth(uri);
+            document.getElementById('input-otpauth-uri').value = '';
         }
 
         function addNewAccount() {
             const issuer = document.getElementById('input-issuer').value.trim();
             const account = document.getElementById('input-account').value.trim();
-            const group = document.getElementById('input-group').value.trim();
-            const secret = document.getElementById('input-secret').value.trim().toUpperCase().replace(/\s+/g, '');
+            const group = document.getElementById('input-group').value.trim() || 'Personnel';
+            const secret = document.getElementById('input-secret').value.trim().replace(/\s+/g, '').toUpperCase();
             const type = document.getElementById('input-type').value;
-            const algo = document.getElementById('input-algo').value;
-            const digits = parseInt(document.getElementById('input-digits').value);
-            const period = parseInt(document.getElementById('input-period').value) || 30;
+            const algorithm = document.getElementById('input-algo').value;
 
-            if (!secret) {
-                alert("La clé secrète est obligatoire.");
+            if (!issuer || !account || !secret) {
+                alert("Veuillez remplir tous les champs obligatoires.");
                 return;
             }
 
-            const newAcc = {
+            accounts.push({
                 id: Date.now().toString(),
                 issuer,
                 account,
                 group,
                 secret,
                 type,
-                algo,
-                digits,
-                period,
-                counter: 0,
-                domain: (issuer.toLowerCase() + '.com')
-            };
+                algorithm,
+                digits: 6,
+                period: 30,
+                counter: 0
+            });
 
-            accounts.push(newAcc);
-            saveAccountsToStorage();
-            renderAccounts();
-            alert("Compte ajouté avec succès au coffre-fort !");
+            saveAndRender();
+            document.getElementById('totp-form').reset();
+            document.getElementById('input-group').value = 'Personnel';
         }
 
-        function importOtpAuthUri() {
-            const uri = document.getElementById('input-otpauth-uri').value.trim();
-            if (!uri.startsWith('otpauth://')) {
-                alert("URI otpauth:// invalide.");
+        function saveAndRender() {
+            localStorage.setItem('nps_2fa_accounts', JSON.stringify(accounts));
+            renderAccounts();
+        }
+
+        async function renderAccounts() {
+            const container = document.getElementById('accounts-container');
+            document.getElementById('account-count').textContent = accounts.length;
+
+            if (accounts.length === 0) {
+                container.innerHTML = `
+                    <div class="glass-panel rounded-2xl p-8 text-center text-gray-400 border border-cardBorder">
+                        <i class="fa-solid fa-box-open text-3xl mb-3 text-gray-500"></i>
+                        <p class="text-sm font-semibold">Votre coffre-fort est actuellement vide.</p>
+                        <p class="text-xs text-gray-500 mt-1">Ajoutez un compte manuellement ou importez une capture de QR code ci-dessus.</p>
+                    </div>
+                `;
                 return;
             }
 
-            try {
-                const url = new URL(uri);
-                const type = url.host.toUpperCase(); // totp ou hotp
-                const path = decodeURIComponent(url.pathname.substring(1));
-                
-                let issuer = url.searchParams.get('issuer') || '';
-                let account = path;
-                if (path.includes(':')) {
-                    const parts = path.split(':');
-                    if (!issuer) issuer = parts[0];
-                    account = parts[1];
-                }
-                const secret = url.searchParams.get('secret') || '';
-                const algorithm = url.searchParams.get('algorithm') || 'SHA1';
-                const digits = parseInt(url.searchParams.get('digits')) || 6;
-                const period = parseInt(url.searchParams.get('period')) || 30;
-                const counter = parseInt(url.searchParams.get('counter')) || 0;
+            container.innerHTML = '';
+            const epoch = Math.floor(Date.now() / 1000);
+            const timeLeft = 30 - (epoch % 30);
+            const progressPercent = (timeLeft / 30) * 100;
 
-                if (!secret) {
-                    alert("Secret introuvable dans l'URI.");
-                    return;
-                }
+            for (let i = 0; i < accounts.length; i++) {
+                const acc = accounts[i];
+                const code = await generateTOTP(acc.secret, acc.period || 30, acc.digits || 6);
 
-                accounts.push({
-                    id: Date.now().toString(),
-                    issuer: issuer || 'Service',
-                    account: account || 'Utilisateur',
-                    group: 'Importé',
-                    secret: secret.toUpperCase(),
-                    type: type === 'HOTP' ? 'HOTP' : 'TOTP',
-                    algo: algorithm,
-                    digits,
-                    period,
-                    counter,
-                    domain: 'service.com'
-                });
-
-                saveAccountsToStorage();
-                renderAccounts();
-                document.getElementById('input-otpauth-uri').value = '';
-                alert("Compte importé avec succès via URI otpauth:// !");
-            } catch (e) {
-                alert("Erreur lors de l'analyse de l'URI : " + e.message);
+                const card = document.createElement('div');
+                card.className = "glass-panel rounded-2xl p-5 border border-cardBorder hover:border-emerald-500/40 transition-all flex items-center justify-between gap-4";
+                card.innerHTML = `
+                    <div class="flex items-center gap-4 min-w-0">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-lg shrink-0">
+                            <i class="fa-solid fa-shield"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">${escapeHtml(acc.issuer)}</span>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-gray-400 border border-slate-700">${escapeHtml(acc.group || 'Général')}</span>
+                            </div>
+                            <h4 class="text-sm font-bold text-white truncate mt-0.5">${escapeHtml(acc.account)}</h4>
+                            <div class="text-2xl font-bold code-font text-white mt-1 tracking-wider">${formatCode(code)}</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="relative w-10 h-10 flex items-center justify-center">
+                            <svg class="w-10 h-10 transform -rotate-90">
+                                <circle cx="20" cy="20" r="16" stroke="currentColor" stroke-width="3" class="text-slate-800 fill-none" />
+                                <circle cx="20" cy="20" r="16" stroke="currentColor" stroke-width="3" class="text-emerald-400 fill-none transition-all duration-1000" stroke-dasharray="100.5" stroke-dashoffset="${100.5 - (progressPercent / 100) * 100.5}" />
+                            </svg>
+                            <span class="absolute text-[10px] font-mono text-gray-300 font-bold">${timeLeft}s</span>
+                        </div>
+                        <button onclick="openAccountModal(${i})" class="w-10 h-10 rounded-xl bg-cardBorder hover:bg-slate-800 text-gray-300 flex items-center justify-center transition-all border border-slate-700">
+                            <i class="fa-solid fa-ellipsis-vertical"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
             }
         }
 
-        async function openAccountModal(id) {
-            currentActiveModalId = id;
-            const acc = accounts.find(a => a.id === id);
-            if (!acc) return;
+        function formatCode(code) {
+            if (code.length === 6) {
+                return code.substring(0, 3) + ' ' + code.substring(3);
+            } else if (code.length === 8) {
+                return code.substring(0, 4) + ' ' + code.substring(4);
+            }
+            return code;
+        }
 
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        // Modal de détails
+        async function openAccountModal(index) {
+            currentModalIndex = index;
+            const acc = accounts[index];
             document.getElementById('modal-service-title').textContent = acc.issuer;
             document.getElementById('modal-input-account').value = acc.account;
             document.getElementById('modal-input-group').value = acc.group || '';
-            document.getElementById('modal-input-domain').value = acc.domain || (acc.issuer.toLowerCase() + '.com');
             document.getElementById('modal-secret-display').textContent = acc.secret;
+            document.getElementById('modal-details-specs').textContent = `${acc.type} · ${acc.algorithm} · ${acc.digits || 6} chiffres · ${acc.period || 30} s`;
+            
+            const currentCode = await generateTOTP(acc.secret, acc.period || 30, acc.digits || 6);
+            document.getElementById('modal-current-code').textContent = formatCode(currentCode);
+            
             document.getElementById('secret-container').classList.add('hidden');
-            document.getElementById('btn-toggle-secret-text').textContent = "Afficher la clé secrète";
-
-            const now = Math.floor(Date.now() / 1000);
-            let counter = acc.type === 'TOTP' ? Math.floor(now / (acc.period || 30)) : acc.counter;
-            let code = await generateOtpCode(acc.secret, counter, acc.digits || 6, acc.algo || 'SHA1');
-            document.getElementById('modal-current-code').textContent = code;
-
-            document.getElementById('modal-details-specs').textContent = `${acc.type} · ${acc.algo} · ${acc.digits || 6} chiffres · ${acc.period || 30}s`;
-
+            document.getElementById('btn-toggle-secret-text').textContent = 'Afficher la clé secrète';
             document.getElementById('account-modal').classList.remove('hidden');
         }
 
         function closeAccountModal() {
             document.getElementById('account-modal').classList.add('hidden');
-            currentActiveModalId = null;
+            currentModalIndex = null;
         }
 
         function saveModalAccountName() {
-            if (!currentActiveModalId) return;
-            const acc = accounts.find(a => a.id === currentActiveModalId);
-            if (!acc) return;
+            if (currentModalIndex === null) return;
+            const newAccName = document.getElementById('modal-input-account').value.trim();
+            const newGroup = document.getElementById('modal-input-group').value.trim();
+            if (!newAccName) return;
 
-            acc.account = document.getElementById('modal-input-account').value.trim();
-            acc.group = document.getElementById('modal-input-group').value.trim();
-            acc.domain = document.getElementById('modal-input-domain').value.trim();
-
-            saveAccountsToStorage();
-            renderAccounts();
-            alert("Compte mis à jour !");
+            accounts[currentModalIndex].account = newAccName;
+            accounts[currentModalIndex].group = newGroup;
+            saveAndRender();
+            alert("Modifications enregistrées !");
         }
 
         function toggleSecretVisibility() {
@@ -771,41 +628,42 @@
             const btnText = document.getElementById('btn-toggle-secret-text');
             if (container.classList.contains('hidden')) {
                 container.classList.remove('hidden');
-                btnText.textContent = "Masquer la clé secrète";
+                btnText.textContent = 'Masquer la clé secrète';
             } else {
                 container.classList.add('hidden');
-                btnText.textContent = "Afficher la clé secrète";
+                btnText.textContent = 'Afficher la clé secrète';
             }
         }
 
         function copyModalCode() {
-            const code = document.getElementById('modal-current-code').textContent;
-            navigator.clipboard.writeText(code.replace(/\s+/g, ''));
+            const codeText = document.getElementById('modal-current-code').textContent.replace(/\s+/g, '');
+            navigator.clipboard.writeText(codeText);
             alert("Code copié dans le presse-papier !");
         }
 
         function deleteCurrentModalAccount() {
-            if (!currentActiveModalId) return;
-            if (confirm("Voulez-vous vraiment supprimer ce compte ?")) {
-                accounts = accounts.filter(a => a.id !== currentActiveModalId);
-                saveAccountsToStorage();
-                renderAccounts();
+            if (currentModalIndex === null) return;
+            if (confirm("Voulez-vous vraiment supprimer ce compte de votre coffre ?")) {
+                accounts.splice(currentModalIndex, 1);
+                saveAndRender();
                 closeAccountModal();
             }
         }
 
         function openQrModal() {
-            const acc = accounts.find(a => a.id === currentActiveModalId);
-            if (!acc) return;
-
-            const uri = `otpauth://${acc.type.toLowerCase()}/${encodeURIComponent(acc.issuer)}:${encodeURIComponent(acc.account)}?secret=${acc.secret}&issuer=${encodeURIComponent(acc.issuer)}&algorithm=${acc.algo}&digits=${acc.digits}&period=${acc.period}`;
+            if (currentModalIndex === null) return;
+            const acc = accounts[currentModalIndex];
+            const uri = `otpauth://${acc.type.toLowerCase()}/${encodeURIComponent(acc.issuer)}:${encodeURIComponent(acc.account)}?secret=${acc.secret}&issuer=${encodeURIComponent(acc.issuer)}&algorithm=${acc.algorithm}&digits=${acc.digits || 6}&period=${acc.period || 30}`;
             
-            const container = document.getElementById('qrcode-canvas-container');
-            container.innerHTML = '';
-            new QRCode(container, {
+            const qrContainer = document.getElementById('qrcode-canvas-container');
+            qrContainer.innerHTML = '';
+            new QRCode(qrContainer, {
                 text: uri,
                 width: 200,
-                height: 200
+                height: 200,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
             });
 
             document.getElementById('qr-display-modal').classList.remove('hidden');
@@ -815,140 +673,24 @@
             document.getElementById('qr-display-modal').classList.add('hidden');
         }
 
-        function incrementHotp(id) {
-            const acc = accounts.find(a => a.id === id);
-            if (acc && acc.type === 'HOTP') {
-                acc.counter++;
-                saveAccountsToStorage();
-                renderAccounts();
-            }
-        }
-
         function exportAccountsJson() {
             const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(accounts, null, 2));
-            const dlAnchorElem = document.createElement('a');
-            dlAnchorElem.setAttribute("href", dataStr);
-            dlAnchorElem.setAttribute("download", "nps_deux_facteurs_backup.json");
-            dlAnchorElem.click();
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", `nps_deux_facteurs_backup_${Date.now()}.json`);
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
         }
 
-        // --- 6. CHIFFREMENT & SAUVEGARDE AES-GCM (similaire à BackupCodec.kt) ---
-        async function deriveKey(password, salt) {
-            const enc = new TextEncoder();
-            const keyMaterial = await window.crypto.subtle.importKey(
-                "raw",
-                enc.encode(password),
-                { name: "PBKDF2" },
-                false,
-                ["deriveKey"]
-            );
-            return window.crypto.subtle.deriveKey(
-                {
-                    name: "PBKDF2",
-                    salt: salt,
-                    iterations: 210000,
-                    hash: "SHA-256"
-                },
-                keyMaterial,
-                { name: "AES-GCM", length: 256 },
-                false,
-                ["encrypt", "decrypt"]
-            );
-        }
-
-        async function performEncryptedExport() {
-            const password = document.getElementById('export-password').value;
-            if (!password) {
-                alert("Veuillez saisir un mot de passe maître.");
-                return;
+        // Boucle de mise à jour des codes toutes les secondes
+        setInterval(() => {
+            if (accounts.length > 0) {
+                renderAccounts();
             }
+        }, 1000);
 
-            try {
-                const salt = window.crypto.getRandomValues(new Uint8Array(16));
-                const iv = window.crypto.getRandomValues(new Uint8Array(12));
-                const key = await deriveKey(password, salt);
-
-                const enc = new TextEncoder();
-                const encodedData = enc.encode(JSON.stringify(accounts));
-
-                const ciphertext = await window.crypto.subtle.encrypt(
-                    { name: "AES-GCM", iv: iv },
-                    key,
-                    encodedData
-                );
-
-                // Concaténer salt + iv + ciphertext
-                const combined = new Uint8Array(salt.length + iv.length + ciphertext.byteLength);
-                combined.set(salt, 0);
-                combined.set(iv, salt.length);
-                combined.set(new Uint8Array(ciphertext), salt.length + iv.length);
-
-                const base64Data = btoa(String.fromCharCode.apply(null, combined));
-                const payload = {
-                    version: 1,
-                    algorithm: "PBKDF2-AES-GCM",
-                    data: base64Data
-                };
-
-                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
-                const dl = document.createElement('a');
-                dl.setAttribute("href", dataStr);
-                dl.setAttribute("download", "nps_backup_encrypted.json");
-                dl.click();
-
-                alert("Sauvegarde chiffrée téléchargée avec succès !");
-            } catch (e) {
-                alert("Erreur lors du chiffrement : " + e.message);
-            }
-        }
-
-        async function performEncryptedImport() {
-            const fileInput = document.getElementById('import-file');
-            const password = document.getElementById('import-password').value;
-
-            if (!fileInput.files || fileInput.files.length === 0 || !password) {
-                alert("Veuillez sélectionner un fichier et saisir le mot de passe maître.");
-                return;
-            }
-
-            const file = fileInput.files[0];
-            const reader = new FileReader();
-
-            reader.onload = async function(e) {
-                try {
-                    const json = JSON.parse(e.target.result);
-                    const rawData = atob(json.data);
-                    const combined = new Uint8Array(rawData.length);
-                    for (let i = 0; i < rawData.length; i++) {
-                        combined[i] = rawData.charCodeAt(i);
-                    }
-
-                    const salt = combined.slice(0, 16);
-                    const iv = combined.slice(16, 28);
-                    const ciphertext = combined.slice(28);
-
-                    const key = await deriveKey(password, salt);
-                    const decrypted = await window.crypto.subtle.decrypt(
-                        { name: "AES-GCM", iv: iv },
-                        key,
-                        ciphertext
-                    );
-
-                    const dec = new TextDecoder();
-                    accounts = JSON.parse(dec.decode(decrypted));
-                    saveAccountsToStorage();
-                    renderAccounts();
-
-                    alert("Restauration réussie ! " + accounts.length + " comptes importés.");
-                } catch (err) {
-                    alert("Erreur de déchiffrement (Mot de passe incorrect ou fichier corrompu).");
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        // --- 7. INTERVALLE DE MISE À JOUR EN DIRECT ---
-        setInterval(renderAccounts, 1000);
+        // Initialisation au chargement
         renderAccounts();
     </script>
 </body>
