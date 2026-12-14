@@ -1,12 +1,15 @@
 # 🔐 NPS Deux-Facteurs (Authentificateur)
 
 [![Build APK](https://github.com/nps-nelson/Deux-Facteurs/actions/workflows/build.yml/badge.svg)](https://github.com/nps-nelson/Deux-Facteurs/actions/workflows/build.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Site Web](https://img.shields.io/badge/Site%20Web-En%20Ligne-emerald.svg)](https://nps-nelson.github.io/Deux-Facteurs/)
+[![Licence: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Android-green.svg)](https://www.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-1.9+-purple.svg)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/UI-Jetpack%25%20Compose-orange.svg)](https://developer.android.com/jetpack/compose)
 
 Application Android **100 % native, moderne et hautement sécurisée** dédiée à la génération de codes d'authentification à deux facteurs (**TOTP / HOTP**). Conçue avec une approche *Privacy-First*, elle fonctionne entièrement hors ligne.
+
+🌐 **Découvrez le site web officiel du projet :** [https://nps-nelson.github.io/Deux-Facteurs/](https://nps-nelson.github.io/Deux-Facteurs/)
 
 ---
 
@@ -82,11 +85,15 @@ app/src/test/                      # Tests unitaires (Vecteurs RFC 6238 / RFC 42
 
 ## 🛠️ Guide de Compilation & Développement
 
+### Télécharger l'APK de test
+Vous pouvez récupérer l'APK de développement directement via le pipeline CI/CD :
+- [Consulter les builds automatisés (GitHub Actions)](https://github.com/nps-nelson/Deux-Facteurs/actions)
+- [Accéder au site web officiel](https://nps-nelson.github.io/Deux-Facteurs/)
+
 ### Option 1 : Compilation via GitHub Actions (CI/CD)
 Le dépôt intègre un workflow automatisé :
 1. Poussez vos modifications sur le dépôt.
-2. Rendez-vous dans l'onglet **Actions** de votre dépôt GitHub pour suivre la compilation.
-3. Téléchargez l'artefact `NPS-Authentificateur-apk` généré automatiquement.
+2. Rendez-vous dans l'onglet [GitHub Actions](https://github.com/nps-nelson/Deux-Facteurs/actions) pour suivre la compilation et télécharger l'artefact.
 
 ### Option 2 : Compilation locale (Android Studio)
 1. Prérequis : Installer **Android Studio** (avec JDK 17 ou supérieur).
@@ -95,11 +102,7 @@ Le dépôt intègre un workflow automatisé :
 4. Connecter un appareil Android ou lancer un émulateur, puis cliquer sur **Run**.
 
 ### En ligne de commande (Gradle)
-Si vous compilez depuis un terminal sans Gradle Wrapper pré-généré :
 ```bash
-# Générer le wrapper gradle si nécessaire
-gradle wrapper --gradle-version 8.9
-
 # Compiler l'APK Debug
 ./gradlew assembleDebug
 ```
