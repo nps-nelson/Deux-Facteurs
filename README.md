@@ -119,6 +119,14 @@ Ces tests couvrent l'implémentation rigoureuse des RFCs TOTP et HOTP.
 
 ---
 
+## 🚀 Écosystème & Autres Projets
+
+Découvrez également mes autres réalisations et plateformes :
+- ⚡ **[FableFast](https://fablefast.rf.gd/)** : Plateforme interactive rapide et intuitive.
+- 🤖 **[NPS AI Platform](https://npsai.rf.gd/?i=1)** : Assistant intelligent et solutions d'intelligence artificielle.
+
+---
+
 ## 📜 Licence
 
 Distribué sous licence **MIT**. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
