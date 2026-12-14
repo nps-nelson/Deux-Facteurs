@@ -4,19 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NPS Deux-Facteurs - Authentificateur Android Sécurisé</title>
+    <meta name="description" content="Application Android 100% native, moderne et hautement sécurisée dédiée à la génération de codes TOTP / HOTP.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg-color: #0f172a;
-            --card-bg: #1e293b;
-            --text-color: #f8fafc;
-            --text-muted: #94a3b8;
-            --primary: #3b82f6;
-            --primary-hover: #2563eb;
-            --accent: #10b981;
-            --border: #334155;
+            --bg-color: #0d1117;
+            --surface-color: #161b22;
+            --border-color: #30363d;
+            --text-primary: #f0f6fc;
+            --text-secondary: #8b949e;
+            --accent-color: #238636;
+            --accent-hover: #2ea043;
+            --badge-bg: rgba(56, 139, 253, 0.1);
+            --badge-text: #58a6ff;
         }
 
         * {
@@ -26,60 +28,70 @@
         }
 
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: var(--bg-color);
-            color: var(--text-color);
+            color: var(--text-primary);
             line-height: 1.6;
-            padding: 0 1rem;
+            padding: 2rem 1rem;
         }
 
         .container {
-            max-width: 900px;
+            max-width: 800px;
             margin: 0 auto;
-            padding: 4rem 1rem 6rem 1rem;
         }
 
         header {
             text-align: center;
-            margin-bottom: 3.5rem;
+            padding: 3rem 1rem 2rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 2.5rem;
         }
 
-        .badge {
-            display: inline-block;
-            background: rgba(59, 130, 246, 0.15);
-            color: var(--primary);
+        .logo-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--badge-bg);
+            color: var(--badge-text);
             padding: 0.35rem 0.85rem;
-            border-radius: 9999px;
-            font-size: 0.875rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
             font-weight: 500;
             margin-bottom: 1.25rem;
-            border: 1px solid rgba(59, 130, 246, 0.3);
         }
 
         h1 {
             font-size: 2.5rem;
             font-weight: 700;
-            margin-bottom: 1rem;
-            letter-spacing: -0.025em;
-        }
-
-        h1 span {
-            color: var(--primary);
+            margin-bottom: 0.75rem;
+            letter-spacing: -0.02em;
         }
 
         p.subtitle {
             font-size: 1.15rem;
-            color: var(--text-muted);
-            max-width: 650px;
-            margin: 0 auto 2rem auto;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto 1.5rem auto;
         }
 
-        .cta-buttons {
+        .badges-row {
             display: flex;
-            gap: 1rem;
             justify-content: center;
             flex-wrap: wrap;
-            margin-bottom: 3rem;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .badges-row img {
+            height: 20px;
+        }
+
+        .cta-container {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
         }
 
         .btn {
@@ -87,116 +99,114 @@
             align-items: center;
             gap: 0.5rem;
             padding: 0.75rem 1.5rem;
-            border-radius: 0.5rem;
+            border-radius: 6px;
             font-weight: 600;
             text-decoration: none;
-            transition: all 0.2s ease;
-        }
-
-        .btn-primary {
-            background-color: var(--primary);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            background-color: var(--primary-hover);
-            transform: translateY(-2px);
-        }
-
-        .btn-secondary {
-            background-color: var(--card-bg);
-            color: var(--text-color);
-            border: 1px solid var(--border);
-        }
-
-        .btn-secondary:hover {
-            background-color: var(--border);
-            transform: translateY(-2px);
-        }
-
-        .features-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 1.5rem;
-            margin-bottom: 4rem;
-        }
-
-        .feature-card {
-            background-color: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 0.75rem;
-            padding: 1.75rem;
-            transition: transform 0.2s ease, border-color 0.2s ease;
-        }
-
-        .feature-card:hover {
-            transform: translateY(-4px);
-            border-color: var(--primary);
-        }
-
-        .feature-icon {
-            font-size: 2rem;
-            margin-bottom: 1rem;
-        }
-
-        .feature-card h3 {
-            font-size: 1.15rem;
-            font-weight: 600;
-            margin-bottom: 0.5rem;
-        }
-
-        .feature-card p {
-            color: var(--text-muted);
+            transition: background 0.2s, transform 0.1s;
             font-size: 0.95rem;
         }
 
-        .security-banner {
-            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(59, 130, 246, 0.1));
-            border: 1px solid rgba(16, 185, 129, 0.3);
-            border-radius: 0.75rem;
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: #ffffff;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--surface-color);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background-color: #30363d;
+        }
+
+        section {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
             padding: 2rem;
-            text-align: center;
-            margin-bottom: 4rem;
+            margin-bottom: 1.5rem;
         }
 
-        .security-banner h2 {
-            font-size: 1.5rem;
-            margin-bottom: 0.75rem;
-            color: var(--accent);
+        h2 {
+            font-size: 1.35rem;
+            font-weight: 600;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
-        .security-banner p {
-            color: var(--text-muted);
-            max-width: 600px;
-            margin: 0 auto;
+        ul {
+            list-style: none;
+        }
+
+        li {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: var(--badge-text);
+            font-weight: bold;
+        }
+
+        li strong {
+            color: var(--text-primary);
         }
 
         footer {
             text-align: center;
-            color: var(--text-muted);
-            font-size: 0.875rem;
-            border-top: 1px solid var(--border);
-            padding-top: 2rem;
+            padding: 2rem 0;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border-color);
+            margin-top: 3rem;
         }
 
         footer a {
-            color: var(--primary);
+            color: var(--badge-text);
             text-decoration: none;
         }
 
         footer a:hover {
             text-decoration: underline;
         }
+
+        @media (max-width: 600px) {
+            h1 { font-size: 2rem; }
+            section { padding: 1.25rem; }
+        }
     </style>
 </head>
 <body>
+
     <div class="container">
         <header>
-            <div class="badge">🔒 Privacy-First & Open Source</div>
-            <h1>NPS <span>Deux-Facteurs</span></h1>
-            <p class="subtitle">Une application Android 100 % native, moderne, ultra-sécurisée et hors ligne pour générer vos codes d'authentification (TOTP & HOTP).</p>
+            <div class="logo-badge">
+                <span>🔒 Android Native &bull; Jetpack Compose</span>
+            </div>
+            <h1>NPS Deux-Facteurs</h1>
+            <p class="subtitle">Application Android 100 % native, moderne et hautement sécurisée dédiée à la génération de codes d'authentification à deux facteurs (TOTP / HOTP).</p>
             
-            <div class="cta-buttons">
+            <div class="badges-row">
+                <img src="https://github.com/nps-nelson/Deux-Facteurs/actions/workflows/build.yml/badge.svg" alt="Build Status">
+                <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License">
+                <img src="https://img.shields.io/badge/Platform-Android-green.svg" alt="Platform">
+                <img src="https://img.shields.io/badge/Kotlin-1.9+-purple.svg" alt="Kotlin">
+            </div>
+
+            <div class="cta-container">
                 <a href="https://github.com/nps-nelson/Deux-Facteurs/releases" class="btn btn-primary" target="_blank">
                     📥 Télécharger l'APK
                 </a>
@@ -206,47 +216,30 @@
             </div>
         </header>
 
-        <section class="features-grid">
-            <div class="feature-card">
-                <div class="feature-icon">🛡️</div>
-                <h3>100% Hors Ligne</h3>
-                <p>Aucune permission réseau (INTERNET supprimé). Vos secrets ne quittent jamais votre appareil.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">🔑</div>
-                <h3>Android Keystore</h3>
-                <p>Chiffrement robuste matériel ou logiciel AES-256-GCM et protection biométrique par empreinte / code PIN.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">📷</div>
-                <h3>Scanner & Migration</h3>
-                <p>Scan instantané avec CameraX & ML Kit, et import par lot direct depuis Google Authenticator.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">🗑️</div>
-                <h3>Corbeille 90 Jours</h3>
-                <p>Protection contre les fausses manipulations grâce à une rétention sécurisée des éléments supprimés.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">📦</div>
-                <h3>Sauvegardes Chiffrées</h3>
-                <p>Exportez vos comptes au format <code>.npsbak</code> sécurisé par un mot de passe maître (PBKDF2).</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon">✨</div>
-                <h3>Jetpack Compose</h3>
-                <p>Interface Material 3 moderne, fluide et optimisée avec mode sombre natif.</p>
-            </div>
+        <section>
+            <h2>📱 Fonctionnalités Principales</h2>
+            <ul>
+                <li><strong>Standards TOTP / HOTP :</strong> Support complet des RFC 6238 et RFC 4226 (SHA1, SHA256, SHA512, 6 à 8 chiffres).</li>
+                <li><strong>Ajout ultra-rapide :</strong> Scan de QR codes par Caméra (CameraX + ML Kit), import depuis la galerie, ou saisie manuelle.</li>
+                <li><strong>Migration Google Authenticator :</strong> Import direct par lot via les QR codes d'export <code>otpauth-migration://</code>.</li>
+                <li><strong>Corbeille de sécurité :</strong> Les comptes supprimés sont conservés en sécurité pendant 90 jours avant effacement définitif.</li>
+                <li><strong>Zéro Connexion :</strong> Permission Internet supprimée du manifeste. Vos secrets restent strictement sur votre appareil.</li>
+            </ul>
         </section>
 
-        <div class="security-banner">
-            <h2>Sécurité et Transparence Totales</h2>
-            <p>Conforme aux standards RFC 6238 (TOTP) et RFC 4226 (HOTP). Entièrement open-source, vous pouvez inspecter chaque ligne de code et compiler vous-même le projet.</p>
-        </div>
+        <section>
+            <h2>🛡️ Sécurité & Architecture</h2>
+            <ul>
+                <li><strong>Chiffrement Matériel :</strong> Stockage local protégé par <strong>Android Keystore</strong> et chiffrement <strong>AES-256-GCM</strong>.</li>
+                <li><strong>Protection Biométrique :</strong> Verrouillage par empreinte digitale ou code PIN de l'appareil.</li>
+                <li><strong>Sauvegardes chiffrées :</strong> Exportez et importez vos données en toute sécurité via des fichiers <code>.npsbak</code> protégés par PBKDF2-SHA256.</li>
+            </ul>
+        </section>
 
         <footer>
-            <p>Propulsé par <a href="https://github.com/nps-nelson/Deux-Facteurs" target="_blank">GitHub Pages</a> &bull; Licence MIT</p>
+            <p>Propulsé par <a href="https://github.com/nps-nelson" target="_blank">NPS-NELSON</a> &bull; Distribué sous licence MIT</p>
         </footer>
     </div>
+
 </body>
 </html>
